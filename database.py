@@ -14,7 +14,8 @@ def _find_writable_db_path():
         # 2. /tmp – always writable on every platform (Render free, Heroku, etc.)
         "/tmp/payroll_data/payroll.db",
         # 3. Local dev fallback
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "payroll.db"),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                     "data", "payroll.db"),
     ]
 
     for path in candidates:
@@ -47,7 +48,7 @@ def get_db():
 
 def init_db():
     """Create all tables and seed initial data. Safe to call multiple times."""
-    conn   = get_db()
+    conn = get_db()
     cursor = conn.cursor()
 
     cursor.executescript("""
@@ -130,6 +131,12 @@ def init_db():
             leave_date TEXT NOT NULL,
             leave_type TEXT
         );
+
+        CREATE TABLE IF NOT EXISTS menu_order (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT,
+            position INTEGER
+        );
     """)
 
     # Seed default users
@@ -154,7 +161,19 @@ def init_db():
                     '123 Business Park, Hyderabad', 'PF001', 'ESI001')
         """)
         print("[DB] Default company created.")
-
+    # Seed default company
+    cursor.execute("SELECT COUNT(*) FROM users")
+    if cursor.fetchone()[0] == 0:
+        cursor.executemany(
+            "INSERT INTO menu_order (name, position) VALUES (?,?)",
+            [('Employees', 1),
+             ('Salary', 2),
+             ('Attendance', 3),
+             ('Leaves', 4),
+             ('Deductions', 5),
+             ('Departments', 6),
+             ]
+        )
     conn.commit()
     conn.close()
     print(f"[DB] Initialised successfully at {DB_PATH}")

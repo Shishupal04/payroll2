@@ -16,7 +16,6 @@ from database import init_db, get_db
 # ──────────────────────────────────────────────────────────────
 app = Flask(__name__)
 app.secret_key = "secret123"
-
 init_db()
 
 EXPORT_DIR = "/tmp/payroll_exports"
@@ -53,6 +52,15 @@ def login_required(f):
             return redirect("/login")
         return f(*args, **kwargs)
     return wrapper
+
+
+def get_menu():
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM menu_order ORDER BY position")
+    data = cursor.fetchall()
+    conn.close()
+    return data
 
 
 def role_required(allowed_roles):
@@ -741,6 +749,41 @@ def add_company():
     conn.close()
     flash("Company added.", "success")
     return redirect("/companies")
+
+# ──────────────────────────────────────────────────────────────
+# Move up/down routes
+# ──────────────────────────────────────────────────────────────
+
+
+@app.route("/menu/up/<int:id>")
+def menu_up(id):
+    conn = get_db()
+    cursor = conn.cursor()
+
+    cursor.execute("SELECT position FROM menu_order WHERE id=?", (id,))
+    pos = cursor.fetchone()["position"]
+
+    cursor.execute("UPDATE menu_order SET position=? WHERE position=?",
+                   (pos, pos-1))
+    cursor.execute("UPDATE menu_order SET position=? WHERE id=?",
+                   (pos-1, id))
+
+    conn.commit()
+    conn.close()
+    return redirect(request.referrer)
+# ──────────────────────────────────────────────────────────────
+# Delete
+# ──────────────────────────────────────────────────────────────
+
+
+@app.route("/delete_employee/<int:id>")
+def delete_employee(id):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM employees WHERE id=?", (id,))
+    conn.commit()
+    conn.close()
+    return redirect("/employees")
 
 
 # ──────────────────────────────────────────────────────────────
